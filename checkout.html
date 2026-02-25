@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Checkout - Sugar & Spice</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css"> </head>
+    <body>
+        <header><h1>Finalize Your Order</h1></header>
+        
+        <div style="padding: 20px; max-width: 500px; margin: auto;">
+            <form id="orderForm">
+                <input type="text" id="name" placeholder="Full Name" required style="width:100%; margin-bottom:10px; padding:12px; border:1px solid #ccc; border-radius:5px;">
+                <input type="tel" id="phone" placeholder="Phone Number" required style="width:100%; margin-bottom:10px; padding:12px; border:1px solid #ccc; border-radius:5px;">
+                <textarea id="address" placeholder="Delivery Address" required style="width:100%; margin-bottom:10px; padding:12px; border:1px solid #ccc; border-radius:5px; height:80px;"></textarea>
+                
+                <div id="order-summary" style="background:#fff3f5; padding:15px; border:1px solid #ffb6c1; border-radius:10px; margin-bottom:15px;">
+                    <strong>Loading your selection...</strong>
+                </div>
+    
+                <button type="submit" id="submitBtn" style="background-color: #ff69b4; color: white; border: none; padding: 15px; border-radius: 25px; cursor: pointer; width: 100%; font-weight: bold; font-size: 1.1rem;">
+                    Confirm
+                </button>
+            </form>
+        </div>
+    
+        <script>
+            const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzTfISu7A8Q5VPOyoYwkD-rPmfY6zjPB_iesP4QOSf7MrF2pUV7hD-ykBIuLTMogfbC/exec";
+                    // 1. Load the item details
+                    const savedItem = localStorage.getItem('selectedItem');
+                    const summaryDiv = document.getElementById('order-summary');
+                    let itemData = { name: "Special Cake", price: "0" };
+
+                    if (savedItem) {
+                        itemData = JSON.parse(savedItem);
+                        summaryDiv.innerHTML = `
+                            <p><strong>Item:</strong> ${itemData.name}</p>
+                            <p style="font-size:1.2rem; color:#ff69b4;"><strong>Total: $${itemData.price}</strong></p>
+                        `;
+                    }
+
+                    // 2. Handle the Form Submission
+                    document.getElementById('orderForm').addEventListener('submit', function(e) {
+                        e.preventDefault();
+                        
+                        const btn = document.getElementById('submitBtn');
+                        const form = document.getElementById('orderForm');
+                        
+                        btn.disabled = true;
+                        btn.innerText = "Processing...";
+
+                        const orderData = {
+                            customer: document.getElementById('name').value,
+                            phone: document.getElementById('phone').value,
+                            address: document.getElementById('address').value,
+                            items: itemData.name,
+                            total: itemData.price
+                        };
+
+                        // Send to Google Sheets
+                        fetch(SCRIPT_URL, {
+                            method: 'POST',
+                            mode: 'no-cors',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(orderData)
+                        });
+
+                        // 3. Show Success Screen instead of WhatsApp
+                        setTimeout(() => {
+                            localStorage.removeItem('selectedItem'); // Clear cart
+                            form.innerHTML = `
+                                <div style="text-align:center; padding:40px 20px;">
+                                    <h2 style="color:#ff69b4;">Order Confirmed! 🎂</h2>
+                                    <p>Thank you, ${orderData.customer}. We have received your order and will start baking soon!</p>
+                                    <br>
+                                    <a href="index.html" style="text-decoration:none; color:#ff69b4; font-weight:bold;">← Back to Shop</a>
+                                </div>
+                            `;
+                        }, 1500);
+                    });
+        </script>
+    </body>
+</html>
